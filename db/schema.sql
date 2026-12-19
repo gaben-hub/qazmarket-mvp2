@@ -29,3 +29,9 @@ CREATE TABLE IF NOT EXISTS order_items (
     PRIMARY KEY (order_id, product_id)
 );
 CREATE INDEX IF NOT EXISTS orders_guest_created_idx ON orders(guest_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS users (
+ id uuid PRIMARY KEY, name text NOT NULL, email text UNIQUE NOT NULL, password_hash text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auth_sessions (
+ token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL
+);

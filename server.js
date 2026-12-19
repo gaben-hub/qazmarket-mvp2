@@ -29,7 +29,11 @@ function guest(req,res) {
   }
   return id;
 }
+function authCookie(res,token){
+ res.setHeader('Set-Cookie','qm_auth='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(token?604800:0)+(process.env.RENDER==='true'||process.env.NODE_ENV==='production'?'; Secure':''));
+}
 function makeServer(store) {
+ const attempts=new Map();
   return http.createServer(async (req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -41,7 +45,21 @@ function makeServer(store) {
         await store.health(); return send(res,200,{status:'ok',database:'postgresql'});
       }
       if (pathname.startsWith('/api/')) {
-        const id=guest(req,res);
+        const token=(req.headers.cookie||'').match(/(?:^|;\s*)qm_auth=([^;]+)/)?.[1];
+        if(pathname==='/api/auth/me' && method==='GET') return send(res,200,{user:await store.auth.session(token)});
+        if(pathname==='/api/auth/logout' && method==='POST'){await store.auth.logout(token);authCookie(res,'');return send(res,200,{ok:true});}
+        if((pathname==='/api/auth/register'||pathname==='/api/auth/login') && method==='POST'){
+          const now=Date.now(), key=req.socket.remoteAddress;
+          for(const [k,v] of attempts)if(v.until<=now)attempts.delete(k);
+          const a=attempts.get(key)||{count:0,until:now+60000};
+          if(a.count>=30)throw new HttpError(429,'Too many attempts. Try again in one minute.');
+          a.count++;attempts.set(key,a);
+          const data=await json(req);
+          if(pathname.endsWith('/register'))return send(res,201,{user:await store.auth.register(data)});
+          const result=await store.auth.login(data);await store.auth.logout(token);authCookie(res,result.token);return send(res,200,{user:result.user});
+        }
+        const user=token?await store.auth.session(token):null;
+        const id=user?user.id:guest(req,res);
         if (pathname==='/api/products' && method==='GET') return send(res,200,await store.products());
         if (pathname==='/api/products' && method==='POST') return send(res,201,await store.addProduct(await json(req)));
         if (pathname==='/api/orders' && method==='GET') return send(res,200,await store.orders(id));

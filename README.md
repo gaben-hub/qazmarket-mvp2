@@ -73,3 +73,8 @@ Node.js 24 (версия не ниже 24.15). Установка зависим
 `npm test` запускает тесты HTTP API, сохранения товаров и заказов, повторной оплаты, перезапуска базы, проверки остатков и пользовательского сценария через DOM. Тесты работают с временной базой PostgreSQL в PGlite и не изменяют рабочую базу.
 
 Исходный Netlify-сайт остаётся прежней демонстрацией с локальным хранилищем. Новая серверная версия предназначена для Render.
+
+## Authentication update
+Login and registration are available from the navigation. Registration validates name, email, password length and confirmation; login rejects invalid credentials. Passwords use salted scrypt and session tokens are hashed in PostgreSQL. Sessions expire after seven days; logout revokes the session. Account orders use the account UUID; previous guest orders remain separate. Guest checkout and the public demo seller form remain available. The database schema is extended automatically on startup; no database reset is needed. The basic per-IP rate limiter is process-local and may share a proxy IP on Render. Email verification and password recovery are not implemented.
+
+Deploy by copying the updated files into the existing Git repository, committing and pushing to the branch connected to Render. Keep the existing DATABASE_URL.

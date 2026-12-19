@@ -1,6 +1,7 @@
 "use strict";
 const cats=["All","Electronics","Home & Living","Fashion","Accessories"];
 const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem("qm_"+key))??fallback}catch{return fallback}};
+let currentUser=null;
 let products=[],cart=load("cart",{}),orders=[],receipt=null,ready=false,busy=false,loadEpoch=0;
 let pending=load("request",null);
 if (!cart || typeof cart!=="object" || Array.isArray(cart)) cart={};
@@ -14,13 +15,14 @@ async function refresh(){
   try{
     const list=await api("products");
     const mine=await api("orders");
+    const session=await api("auth/me");
     const [route,id]=location.hash.slice(1).split("/");
     let found=null;
     if(route==="confirm"&&id){
       try{found=mine.find(o=>o.id===id)||await api("orders/"+encodeURIComponent(id))}catch(e){if(e.message!=="Order not found")throw e}
     }
     if(epoch!==loadEpoch)return;
-    products=list;orders=mine;receipt=found;ready=true;
+    currentUser=session.user;products=list;orders=mine;receipt=found;ready=true;
     document.getElementById("dbStatus").textContent="PostgreSQL connected";
     render();
   }catch(e){
@@ -57,15 +59,32 @@ function checkout(){if(!Object.keys(cart).length)return cartView();return '<h1 s
 function confirm(id){let o=orders.find(o=>o.id===id)||((receipt?.id===id)?receipt:null);if(!o)return '<div class="empty"><h2>Order not found</h2><a class="btn" href="#orders">Find an order</a></div>';return '<div class="success"><span class="eyebrow">Order confirmed</span><h1>Order confirmed!</h1><p>Your demo payment was successful.</p><h2>'+money(o.total)+'</h2><p class="meta">Order saved in PostgreSQL</p><div class="notice">Status: '+esc(o.status)+'</div>'+receiptCode(o.id)+'<div class="actions" style="justify-content:center"><a class="btn" href="#orders">View orders</a><a class="btn secondary" href="#catalog">Continue shopping</a></div></div>'}
 function ordersView(){return '<h1 style="font-size:38px">My orders</h1><form id="lookupForm" class="panel form lookup"><h2>Find a saved order</h2><label>Receipt code<input name="code" required placeholder="Paste the receipt code"></label><button type="submit">Find order</button></form>'+(orders.length?orders.map(o=>'<div class="order"><div class="section-head" style="margin:0"><strong>Order '+esc(o.id.slice(0,8).toUpperCase())+'</strong><span class="price">'+money(o.total)+'</span></div><p>'+o.items.map(p=>esc(p.name)+" × "+p.qty).join(" · ")+'</p><span class="notice">'+esc(o.status)+' · Demo payment successful</span><p><a class="text-btn" href="#confirm/'+esc(o.id)+'">View saved receipt</a></p></div>').join(""):'<div class="empty"><h2>No orders yet</h2><p>Complete a demo checkout to see it here.</p><a class="btn" href="#catalog">Shop now</a></div>')}
 function seller(){return '<h1 style="font-size:38px">Seller dashboard</h1><div class="split"><div class="panel"><h2>Marketplace listings</h2><div class="seller-list">'+products.map(p=>'<div class="seller-row"><div class="thumb">'+img(p)+'</div><div class="item-info"><strong>'+esc(p.name)+'</strong><span class="meta">'+esc(p.seller)+' · Stock '+p.stock+'</span></div><span class="price">'+money(p.price)+'</span></div>').join("")+'</div></div><form class="form panel" id="sellerForm"><h2>Add a product</h2><label>Product name<input name="name" required maxlength="80" placeholder="Product name"></label><label>Price (KZT)<input name="price" type="number" min="1" max="100000000" required placeholder="15000"></label><label>Stock quantity<input type="number" name="stock" min="1" max="9999" value="10" required></label><label>Category<select name="category">'+cats.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></label><label>Seller name<input name="seller" required maxlength="50" placeholder="Your store"></label><label>Description<textarea required name="description" maxlength="500" rows="3"></textarea></label><label>Product photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button type="submit">Publish product</button><p class="meta">Listings are saved in the shared PostgreSQL catalog. Public demo seller form.</p></form></div>'}
-function render(){if(!ready)return;update();let [route,id]=location.hash.slice(1).split("/");app.innerHTML=route==="catalog"?catalog():route==="detail"?detail(id):route==="cart"?cartView():route==="checkout"?checkout():route==="confirm"?confirm(id):route==="orders"?ordersView():route==="seller"?seller():home();document.getElementById("search").value=query;document.title="QazMarket | "+(route||"Home");}
+function authView(route){
+ const register=route==='register';
+ if(route==='account'&&currentUser)return '<div class="panel auth-panel"><h1>My account</h1><p>Welcome, '+esc(currentUser.name)+'</p><p>'+esc(currentUser.email)+'</p><a class="btn" href="#orders">My orders</a><form id="logoutForm"><button class="secondary" type="submit">Log out</button></form></div>';
+ return '<form id="authForm" class="panel form auth-panel" novalidate><h1>'+(register?'Create account':'Log in')+'</h1>'+(register?'<label>Name<input name="name" autocomplete="name"></label>':'')+'<label>Email<input name="email" type="email" autocomplete="email"></label><label>Password<input name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'"></label>'+(register?'<label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password"></label>':'')+'<label class="show-password"><input type="checkbox" id="showPassword"> Show passwords</label><div id="authError" class="error" role="alert" hidden></div><button type="submit">'+(register?'Register':'Log in')+'</button><a href="#'+(register?'login':'register')+'">'+(register?'Already registered? Log in':'No account? Register')+'</a></form>';
+}
+function render(){if(!ready)return;update();let [route,id]=location.hash.slice(1).split("/");document.getElementById("accountLink").textContent=currentUser?"Account":"Login";document.getElementById("accountLink").href=currentUser?"#account":"#login";app.innerHTML=["login","register","account"].includes(route)?authView(route):route==="catalog"?catalog():route==="detail"?detail(id):route==="cart"?cartView():route==="checkout"?checkout():route==="confirm"?confirm(id):route==="orders"?ordersView():route==="seller"?seller():home();document.getElementById("search").value=query;document.title="QazMarket | "+(route||"Home");}
 document.getElementById("searchForm").addEventListener("submit",e=>{e.preventDefault();query=document.getElementById("search").value.trim();filter="All";go("catalog")});
 app.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if("refresh" in d){refresh();return}if(busy||!ready)return;if(d.add)add(d.add);if(d.buy){add(d.buy);go("cart")}if(d.change)change(d.change,Number(d.delta));if(d.remove)remove(d.remove);if(d.filter){filter=d.filter;go("catalog")}if("reset" in d){filter="All";query="";render()}if("fail" in d){let f=document.getElementById("checkoutForm");if(!f.reportValidity())return;checkoutDraft=Object.fromEntries(new FormData(f));paymentError=true;render()}});
-app.addEventListener("change",e=>{if(e.target.id==="sort"){sort=e.target.value;render()}});
+app.addEventListener("change",e=>{if(e.target.id==="showPassword"){app.querySelectorAll("input[name=password],input[name=confirmPassword]").forEach(x=>x.type=e.target.checked?"text":"password");}if(e.target.id==="sort"){sort=e.target.value;render()}});
 function setBusy(form,value){busy=value;form.querySelectorAll("button,input,textarea,select").forEach(el=>el.disabled=value)}
 app.addEventListener("submit",async e=>{
   e.preventDefault();
   if(busy||!ready)return;
   const f=e.target,fd=new FormData(f);
+  if(f.id==='authForm'||f.id==='logoutForm'){
+    setBusy(f,true);
+    try{
+      if(f.id==='logoutForm'){await api('auth/logout',{});currentUser=null;go('login');}
+      else {const data=Object.fromEntries(fd),register=location.hash==='#register';
+        if(!data.email.trim()||!data.password||(register&&(!data.name.trim()||!data.confirmPassword)))throw Error('All fields are required');
+        if(register){await api('auth/register',data);toast('Registration successful. Please log in.');go('login');}
+        else {currentUser=(await api('auth/login',data)).user;toast('Login successful');go('account');}
+      }
+    }catch(err){const box=f.querySelector('#authError');if(box){box.hidden=false;box.textContent=err.message;}else toast(err.message);}
+    finally{setBusy(f,false)}return;
+  }
   if(f.id==="lookupForm"){
     const id=String(fd.get("code")||"").trim();
     if(!/^[0-9a-f-]{36}$/i.test(id))return toast("Enter a valid receipt code.");

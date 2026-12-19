@@ -84,6 +84,7 @@ async function createStore(db) {
     return {...o,total:Number(o.total),items};
   }
   return {
+    auth: require("./auth").authStore(db,HttpError),
     async health() { await db.query('SELECT 1'); },
     async products() {
       return (await db.query('SELECT '+productCols+' FROM products ORDER BY created_at DESC,id')).rows;
