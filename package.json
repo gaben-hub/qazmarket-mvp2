@@ -1,0 +1,22 @@
+{
+  "name": "qazmarket-mvp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "QazMarket marketplace demo with PostgreSQL",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/market.test.cjs",
+    "demo": "node db/local-demo.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.4.0",
+    "jsdom": "^31.3.0"
+  }
+}

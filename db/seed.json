@@ -1,0 +1,52 @@
+[
+  {
+    "id": "headphones",
+    "name": "Studio Wireless Headphones",
+    "category": "Electronics",
+    "price": 24990,
+    "stock": 12,
+    "seller": "GreenSound",
+    "img": "assets/headphones.jpg",
+    "description": "Comfortable wireless headphones with soft ear cushions and a 30-hour demo battery specification."
+  },
+  {
+    "id": "watch",
+    "name": "Everyday Smartwatch",
+    "category": "Electronics",
+    "price": 18990,
+    "stock": 15,
+    "seller": "TimeLab",
+    "img": "assets/watch.jpg",
+    "description": "A lightweight everyday watch with activity tracking and a soft fabric strap."
+  },
+  {
+    "id": "sneakers",
+    "name": "Classic White Sneakers",
+    "category": "Fashion",
+    "price": 14990,
+    "stock": 20,
+    "seller": "UrbanStep",
+    "img": "assets/sneakers.jpg",
+    "description": "Minimal white sneakers for comfortable everyday wear."
+  },
+  {
+    "id": "backpack",
+    "name": "Canvas City Backpack",
+    "category": "Accessories",
+    "price": 12990,
+    "stock": 10,
+    "seller": "Nomad Goods",
+    "img": "assets/backpack.jpg",
+    "description": "A roomy canvas backpack for study, work and weekend travel."
+  },
+  {
+    "id": "lamp",
+    "name": "Soft Glow Table Lamp",
+    "category": "Home & Living",
+    "price": 8990,
+    "stock": 18,
+    "seller": "Home Studio",
+    "img": "assets/lamp.jpg",
+    "description": "A ceramic table lamp with a warm neutral shade for your desk or bedside."
+  }
+]
